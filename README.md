@@ -1,6 +1,6 @@
 # 药途：制药人生模拟器
 
-[在线体验《命运交织》](https://andrewnovkerllos.github.io/pharma-odyssey/)
+[在线体验《命运交织》](http://project.kerllos.top/)
 
 如果一笔投资能让项目活下去，却会让你失去公司的控制权，你会接受吗？
 
