@@ -1,0 +1,8 @@
+dist/
+node_modules/
+*.docx
+*.pdf
+*.rar
+*.zip
+.env*
+药途-V0.5-图鉴与题库.md
