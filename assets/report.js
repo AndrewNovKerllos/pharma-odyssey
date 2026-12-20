@@ -1,5 +1,5 @@
 function report(){
-show('生涯报告',btn('下载 PNG 长图','downloadReport()','primary')+'<canvas id="sheet" width="1200" height="2450"></canvas>'+btn('知识自测与复盘','test()'))
+show('生涯报告','<div id="reportSave" aria-live="polite">正在生成 PNG 长图…</div><canvas id="sheet" width="1200" height="2450"></canvas>'+btn('知识自测与复盘','test()'))
 let el=$('sheet'),ctx=el.getContext('2d'),ink='#153849',teal='#107366',grey='#506b7a',mint='#dbf3e9',cream='#eff5f3'
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
 function text(s,x,y,size=25,col=ink,w=1050,bold=false){ctx.font=(bold?'700 ':'400 ')+size+'px "Microsoft YaHei",sans-serif';ctx.fillStyle=col;ctx.fillText(s,x,y,w)}
@@ -12,10 +12,8 @@ text(stories[g.end][0],60,184,67,'white',635,true)
 text(g.name+'  ·  '+roles[g.r][0],65,249,32,'white',645)
 text(profile(g)+' · '+modes[g.mode]+' · '+g.score+' 分　/　'+(g.aid?'公益优先':'稳健经营'),65,313,27,mint)
 text('历时 '+g.v[1]+' 年　　结余 '+g.v[0]+' 亿元　　'+(won(g)?'已通关':'已终止'),65,380,26,mint)
-let image=new Image();image.src=images['end'+(1+Math.floor(g.end/12))]
+let image=new Image()
 function paint(){let i=g.end%12,w=image.naturalWidth/4,h=image.naturalHeight/3;ctx.drawImage(image,i%4*w+3,Math.floor(i/4)*h+3,w-6,h-6,745,24,398,398)}
-if(image.complete&&image.naturalWidth)paint();else image.onload=paint;el.paintCover=paint
-el.readyImage=image
 rect(40,476,1120,460,'white')
 text('经营画像',80,540,32,ink,360,true);text('项目资金 · 亿元',615,540,32,ink,430,true)
 let [m,t,s,r,p]=g.v,vals=[Math.min(100,Math.max(0,m*3)),Math.max(0,100-t*4),s,r,p]
@@ -47,6 +45,42 @@ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))rect(1011-Math.floor
 text(web?'扫码体验游戏':'扫码查看生涯摘要',924,2383,21,ink,210)
 text(web?url:'离线版 · 二维码仅含本局摘要',65,2332,22,grey,790)
 text('挑战码 '+g.code,65,2364,19,grey,790)
-text('虚构制药经营游戏　 /　 V0.5　 /　 仅供科普体验',65,2393,20,grey)}
-async function downloadReport(){let el=$('sheet');try{await el.readyImage.decode();el.paintCover();let link=document.createElement('a');link.href=el.toDataURL('image/png');link.download='药途-'+stories[g.end][0]+'.png';link.click()}catch{alert('报告图片尚未就绪，请重新打开报告。')}}
-
+text('虚构制药经营游戏　 /　 V0.5　 /　 仅供科普体验',65,2393,20,grey)
+const save=$('reportSave'),filename='药途-'+stories[g.end][0]+'.png'
+function fail(){
+  save.innerHTML='图片生成失败，请重试。'+btn('重新生成','report()')
+}
+function ready(blob){
+  if(!el.isConnected)return
+  if(!blob||!blob.size)return fail()
+  const url=URL.createObjectURL(blob)
+  const link=document.createElement('a')
+  link.href=url
+  link.download=filename
+  link.className='primary'
+  link.style.cssText='display:block;border-radius:12px;text-align:center;font-weight:bold;text-decoration:none'
+  link.textContent='下载 PNG 长图'
+  const hint=document.createElement('small')
+  hint.textContent='若未自动下载，请长按下方原图或右键另存为。'
+  const preview=new Image()
+  preview.alt='生涯报告原图'
+  preview.style.cssText='display:block;width:100%;height:auto;margin:12px 0;border-radius:16px'
+  preview.src=url
+  el.replaceWith(preview)
+  save.replaceChildren(link,hint)
+  // Keep the URL alive while the image can be saved, including by long press.
+  const modal=$('modal')
+  const observer=new MutationObserver(()=>{
+    if(modal.open&&preview.isConnected)return
+    observer.disconnect()
+    setTimeout(()=>URL.revokeObjectURL(url),60000)
+  })
+  observer.observe(modal,{childList:true,subtree:true,attributes:true,attributeFilter:['open']})
+}
+image.onload=()=>{
+  if(!el.isConnected)return
+  try{paint();el.toBlob(ready,'image/png')}catch{fail()}
+}
+image.onerror=fail
+image.src=images['end'+(1+Math.floor(g.end/12))]
+}
